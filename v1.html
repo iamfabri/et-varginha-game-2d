@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O ET de Varginha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05060f;--ink:#ece8dc;--mut:#a9a7b8;--red:#ff3b30;--panel:#10121f;--line:#262a40;--btn:#1b1f34}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+#app{max-width:1000px;margin:0 auto;padding:10px 12px 28px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:4px 0 10px}
+h1{font:400 26px/1.05 'Special Elite',monospace;margin:0}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;font-size:15px;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{background:#252a4a}button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+button.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+#nClues{display:inline-block;min-width:1.6em;margin-left:4px;padding:0 6px;border-radius:99px;background:#2b3050;font-size:13px}
+#nClues.pulse{background:var(--red);color:#fff}
+#stage{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#000;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;aspect-ratio:16/10}
+#place{position:absolute;left:10px;top:10px;font:14px 'Special Elite',monospace;background:rgba(5,6,15,.72);padding:4px 10px;border-radius:8px;pointer-events:none}
+#toast{position:absolute;right:10px;top:10px;max-width:70%;background:var(--red);color:#fff;padding:6px 12px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+#panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-top:10px;padding:14px 16px;min-height:150px}
+#who{font:15px 'Special Elite',monospace;color:var(--red);min-height:1.3em}
+#txt{margin:4px 0 12px;font-size:17px;max-width:72ch}
+#opts{display:grid;gap:8px}#opts button{text-align:left;background:#1e2340}
+#inv{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+#inv b{font:400 15px 'Special Elite',monospace;color:var(--mut);margin-right:4px}
+#inv button{font-size:14px;padding:6px 12px}
+#modal{position:fixed;inset:0;background:rgba(2,3,8,.82);display:grid;place-items:center;padding:16px;z-index:5}
+#modal[hidden],#intro[hidden]{display:none}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:22px}
+.box h2{font:400 30px/1.1 'Special Elite',monospace;margin:0 0 12px}
+.box p{margin:0 0 12px;max-width:68ch}
+.box ol{padding-left:1.3em;margin:0 0 12px}.box li{margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.small{font-size:14px;color:var(--mut)}
+.map{display:grid;gap:8px}
+#intro{position:fixed;inset:0;z-index:6;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 35%,#1d1635 0%,#05060f 65%)}
+#intro .in{max-width:640px;text-align:center}
+#intro h2{font:400 clamp(40px,9vw,64px)/1.02 'Special Elite',monospace;margin:18px 0 8px}
+.tag{font-size:18px;color:var(--mut);margin:0 0 14px}
+.eyes{display:flex;gap:34px;justify-content:center;height:30px}
+.eyes i{width:46px;height:24px;border-radius:50%;background:var(--red);box-shadow:0 0 24px 8px rgba(255,40,40,.6);animation:blink 5s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+#intro .row{justify-content:center}
+.credit{font:15px 'Special Elite',monospace;color:var(--ink);margin-top:18px}
+@media(max-width:600px){h1{font-size:21px}nav button{padding:8px 10px;font-size:14px}#txt{font-size:16px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 id="hT">O ET de Varginha</h1>
+    <nav>
+      <button id="bNote">Caderno<span id="nClues">0</span></button>
+      <button id="bMap">Mapa</button>
+      <button id="bLook">Lupa</button>
+      <button id="bMenu">Menu</button>
+    </nav>
+  </header>
+  <div id="stage"><canvas id="cv"></canvas><div id="place"></div><div id="toast"></div></div>
+  <section id="panel" aria-live="polite"><div id="who"></div><p id="txt"></p><div id="opts"></div></section>
+  <div id="inv"></div>
+</div>
+<div id="modal" hidden><div class="box" role="dialog" aria-modal="true"><h2 id="mT"></h2><div id="mB"></div><div class="row" id="mR"></div></div></div>
+<div id="intro">
+  <div class="in">
+    <div class="eyes"><i></i><i></i></div>
+    <h2 id="iT">O ET de Varginha</h2>
+    <p class="tag" id="iTag"></p>
+    <p id="iTxt"></p>
+    <div class="row"><button id="bCont" class="pri"></button><button id="bNew"></button></div>
+    <p class="credit" id="iCred"></p>
+    <p class="small" id="iFic"></p>
+  </div>
+</div>
+<script>
+{
+/* ===== TEXTO E CONTEÚDO =====
+   Todo o texto do jogo fica em CONTENT.pt. Para uma versão em inglês,
+   copie CONTENT.pt para CONTENT.en e traduza só as frases (não mude ids, "if" nem "do"). */
+const CONTENT={pt:{
+ ui:{title:'O ET de Varginha',tagline:'Sul de Minas. Noite de 20 de janeiro de 1996.',
+  intro:'Choveu a tarde inteira e a cidade não fala de outra coisa: tem gente jurando que viu um bicho estranho agachado num terreno baldio. Você é estagiária da Rádio Vale Verde, tem uma câmera com uma pose só no filme e uma noite para descobrir a verdade.',
+  fiction:'Ficção inspirada no caso que ficou famoso no mundo todo. Personagens e diálogos são inventados.',
+  credit:'Criado por Fabri',newGame:'Novo jogo',cont:'Continuar',start:'Começar',
+  hint:'Toque ou clique nas coisas da cena para investigar. A Lupa mostra onde dá pra mexer. O Mapa leva a outros lugares.',
+  ok:'Continuar',close:'Fechar',notebook:'Caderno de pistas',noClues:'Nenhuma pista ainda.',of:'de',clues:'pistas',
+  mapTitle:'Para onde?',here:'você está aqui',got:'Pegou',newClue:'Nova pista no caderno',newPlace:'Novo lugar no mapa',
+  inv:'Bolso',menu:'Menu',reset:'Novo jogo (apaga o progresso)',resetSure:'Toque de novo para apagar tudo',
+  about:'Um jogo curto de investigação. Seu progresso fica salvo neste navegador.',
+  endings:'Finais encontrados',again:'Jogar do começo',retry:'Voltar para a mata e escolher outra coisa',endTag:'Fim'},
+ who:{zelia:'Dona Zélia',tiao:'Seu Tião',joel:'Joel, pelo telefone',rosa:'Enfermeira Rosa',soldado:'Soldado Valdir',ser:'???'},
+ items:{camera:['Câmera','A câmera da rádio. Só sobrou uma pose no filme. Gaste bem.'],
+  lanterna:['Lanterna','Lanterna amarela de pilha. Funciona se você der um tapinha nela.'],
+  ficha:['Ficha telefônica','Uma ficha de orelhão.'],pipoca:['Pipoca','Pipoca salgada do Seu Tião, ainda quente.'],
+  garrafa:['Garrafa vazia','Garrafa de guaraná de vidro, vazia.'],agua:["Garrafa d'água",'Garrafa cheia de água gelada.'],
+  cracha:['Crachá','O crachá da enfermeira Rosa. Você não é a Rosa.']},
+ clues:{pegadas:'Pegadas de três dedos no barro vermelho do terreno baldio.',
+  amonia:'Mancha úmida no muro, com cheiro forte de amônia.',
+  testemunha:'Dona Zélia viu um bicho marrom, de pele oleosa, três calombos na cabeça e olhos vermelhos.',
+  caminhoes:'Seu Tião viu três caminhões do Exército às duas da manhã, de farol apagado. Um tinha barro vermelho na roda.',
+  pneu:'No portão do quartel, marcas de pneu com o mesmo barro vermelho do terreno.',
+  mata:'O soldado Valdir deixou escapar: procuraram a noite toda na mata do horto. Eram dois. Pegaram um.',
+  escala:'No hospital, a Ala 3 está interditada. Alguém escreveu no aviso: "que cheiro é esse???"',
+  luva:'Uma luva com gosma esverdeada no lixo do hospital. Mesmo cheiro de amônia.',
+  dois:'A enfermeira Rosa confirmou: trouxeram um paciente que não é gente. E havia outro, que fugiu.',
+  maca:'Na Ala 3, uma maca vazia com as tiras arrebentadas e marcas de três dedos no lençol.',
+  prontuario:'Prancheta da Ala 3: desidratado, melhora com água, se agita com luz forte, se acalma com luz piscando devagar.',
+  arranhao:'Na mata, casca de árvore arranhada por três dedos compridos.'},
+ places:{terreno:'Terreno baldio',praca:"Praça da caixa d'água",quartel:'Portão do quartel',hospital:'Hospital',mata:'Mata do horto',ala3:'Ala 3'},
+ signs:{militar:'ÁREA MILITAR',foto:'PROIBIDO FOTOGRAFAR',ala:'ALA 3'},
+ scenes:{
+  terreno:{enter:'São quase onze da noite e o calor voltou depois da chuva. O Joel, seu chefe, te mandou pra cá: "dizem que viram um bicho no terreno baldio da rua de baixo. Vai lá e me traz alguma coisa."',
+   hot:[
+    {id:'pegadas',r:[390,480,220,70],label:'Marcas no barro',acts:[{say:'Três dedos compridos, afundados no barro vermelho. Alguma coisa pesada e descalça andou por aqui. E não foi cachorro.',do:['clue:pegadas']}]},
+    {id:'muro',r:[30,270,280,200],label:'Muro',acts:[{say:'O muro tem uma mancha úmida, meio esverdeada. O cheiro é forte, tipo amônia. Seus olhos chegam a arder.',do:['clue:amonia']}]},
+    {id:'janela',r:[690,240,140,120],label:'Janela acesa',acts:[{if:'flag:zeliaOk',talk:'zelia_de_novo'},{talk:'zelia'}]},
+    {id:'lanterna',r:[250,495,70,40],label:'Lanterna',if:'!flag:lanternaT',acts:[{say:'Uma lanterna caída no mato. Alguém saiu correndo e largou pra trás. Agora é sua.',do:['give:lanterna','flag:lanternaT']}]}]},
+  praca:{enter:"A praça da caixa d'água está quase vazia. Só o Seu Tião e a carrocinha de pipoca resistem. Os cachorros da rua estão todos quietos. Quietos demais.",
+   hot:[
+    {id:'tiao',r:[125,295,165,215],label:'Seu Tião (pipoca)',acts:[{talk:'tiao'}]},
+    {id:'banca',r:[325,245,130,165],label:'Banca de jornal',acts:[{say:'A banca está fechada. Na capa do jornal de hoje: "Chuva forte alaga ruas no Sul de Minas". Amanhã a manchete vai ser outra.'}]},
+    {id:'banco',r:[425,405,170,85],label:'Banco da praça',acts:[{if:'!flag:garrafaT',say:'Embaixo do banco tem uma garrafa de guaraná vazia. Você guarda. Vai que precisa.',do:['give:garrafa','flag:garrafaT']},{say:'Um banco de praça. Já viu muito namoro, muita fofoca e agora isso.'}]},
+    {id:'orelhao',r:[635,285,100,200],label:'Orelhão',acts:[{if:'flag:ligou',say:'O orelhão. Você já falou com o Joel. Agora é com você.'},{if:'has:ficha',talk:'orelhao'},{say:'Um orelhão laranja. Sem ficha, sem ligação.'}]},
+    {id:'caixa',r:[770,60,135,370],label:"Caixa d'água",acts:[{say:"A caixa d'água da praça. Lá em cima, por um segundo, você jura que viu um brilho vermelho piscar. Deve ser a luz de aviso. Deve."}]}]},
+  quartel:{enter:'O portão do quartel. Luz acesa na guarita e um soldado com cara de quem não dorme há dois dias.',
+   hot:[
+    {id:'placa',r:[125,225,170,90],label:'Placa',acts:[{say:'"Área militar. Proibido fotografar." Que conveniente.'}]},
+    {id:'soldado',r:[555,255,115,225],label:'Soldado na guarita',acts:[{if:'flag:valdirOk',talk:'sold_depois'},{talk:'soldado'}]},
+    {id:'portao',r:[695,195,240,280],label:'Portão',acts:[{say:'Fechado com corrente grossa. Lá dentro, um caminhão com a lona encharcada, como se tivessem lavado às pressas no meio da noite.'}]},
+    {id:'pneu',r:[230,470,320,75],label:'Marcas de pneu',acts:[{say:'Marcas de pneu grosso, cheias de barro vermelho. O mesmo barro do terreno baldio.',do:['clue:pneu']}]}]},
+  hospital:{enter:'O corredor do hospital cheira a desinfetante e a outra coisa, mais forte, que você já conhece. A lâmpada do teto pisca sem parar.',
+   hot:[
+    {id:'quadro',r:[115,175,160,125],label:'Quadro de avisos',acts:[{say:'Escala do plantão riscada a caneta: "ALA 3 INTERDITADA. Só equipe autorizada." Embaixo, com outra letra: "que cheiro é esse???"',do:['clue:escala']}]},
+    {id:'lixeira',r:[295,410,80,105],label:'Lixeira',acts:[{say:'Uma luva cirúrgica suja de uma gosma esverdeada. O cheiro de amônia é o mesmo do muro.',do:['clue:luva']}]},
+    {id:'bebedouro',r:[395,325,80,140],label:'Bebedouro',acts:[{if:'has:garrafa',say:'Você enche a garrafa até a boca. Água gelada, coisa rara nesse calor.',do:['take:garrafa','give:agua']},{if:'has:agua',say:'Sua garrafa já está cheia.'},{say:'Um bebedouro. A água sai bem gelada. Se você tivesse onde levar...'}]},
+    {id:'rosa',r:[570,255,110,225],label:'Enfermeira',if:'!flag:crachaR',acts:[{talk:'rosa'}]},
+    {id:'porta',r:[755,135,160,340],label:'Porta da Ala 3',acts:[{if:'has:cracha',say:'Você passa o crachá da Rosa. A porta destrava com um clique.',do:['goto:ala3']},{say:'Trancada. Uma placa diz "acesso restrito". Só entra quem tem crachá.'}]}]},
+  ala3:{enter:'A Ala 3. Uma luz vermelha de emergência gira no canto. Está tudo revirado, como se alguém tivesse saído às pressas.',
+   hot:[
+    {id:'janela',r:[85,115,170,160],label:'Janela gradeada',acts:[{say:'Pela grade dá pra ver a mata do horto, lá no fim da rua. Por um segundo, dois pontinhos vermelhos piscam no meio das árvores.',do:['unlock:mata']}]},
+    {id:'maca',r:[295,360,340,125],label:'Maca',acts:[{say:'Uma maca vazia, com as tiras de couro arrebentadas. No lençol, marcas de três dedos compridos.',do:['clue:maca']}]},
+    {id:'prancheta',r:[695,275,90,120],label:'Prancheta',acts:[{say:'"Paciente 2: transferido às 03h00. Desidratação grave, melhora com água. Agita-se com luz forte. Acalma com luz que pisca devagar. Paciente 1: NÃO LOCALIZADO."',do:['clue:prontuario']}]},
+    {id:'saida',r:[825,185,120,300],label:'Voltar ao corredor',acts:[{do:['goto:hospital']}]}]},
+  mata:{enter:'A mata do horto, no fim da rua. Os grilos pararam de cantar quando você chegou.',
+   hot:[
+    {id:'arvore',r:[170,110,80,380],label:'Árvore',acts:[{if:'!has:lanterna',say:'Escuro demais pra ver qualquer coisa.'},{say:'A casca está arranhada. Três riscos fundos, lado a lado.',do:['clue:arranhao']}]},
+    {id:'moita',r:[540,320,240,150],label:'Moita',acts:[{if:'!has:lanterna',say:'Dá pra ver dois pontinhos vermelhos lá no fundo, mas sem lanterna você tropeça em tudo. Melhor voltar com luz.'},{if:'flag:bebeu',talk:'ser_bebeu'},{talk:'ser1'}]}]}
+ },
+ nodes:{
+  zelia:{who:'zelia',text:'Psiu! Ô moça! Cê é da rádio, né? Eu vi. Juro por tudo que é mais sagrado que eu vi.',opts:[{t:'O que a senhora viu?',go:'zelia_viu'},{t:'Boa noite, Dona Zélia.'}]},
+  zelia_viu:{who:'zelia',do:['clue:testemunha','flag:zeliaOk'],text:'Um bicho agachado ali no barro. Marrom, a pele brilhando que nem óleo, três calombos na cabeça. E os olhos, minha filha... vermelhos que nem lanterna de Fusca.',opts:[{t:'E pra onde ele foi?',go:'zelia_foi'}]},
+  zelia_foi:{who:'zelia',text:'Correu pro lado da praça, rápido que nem preá. Aí eu fechei a janela e fui rezar o terço. Perdi o capítulo da novela por causa desse trem!',opts:[{t:'Posso usar seu telefone? Preciso ligar pra rádio.',if:'!flag:fichaZ',go:'zelia_tel'},{t:'Obrigada, Dona Zélia.'}]},
+  zelia_tel:{who:'zelia',do:['give:ficha','flag:fichaZ'],text:'Tá cortado, conta atrasada. Mas toma essa ficha e usa o orelhão da praça. E não fala pra ninguém que fui eu que contei, hein!',opts:[{t:'Prometo.'}]},
+  zelia_de_novo:{who:'zelia',text:'Já te contei tudo! Agora deixa eu ver se ainda pego o final da novela.',opts:[{t:'Posso usar seu telefone?',if:'!flag:fichaZ',go:'zelia_tel'},{t:'Boa noite.'}]},
+  tiao:{who:'tiao',text:'Opa, boa noite! Pipoca doce ou salgada? Hoje tá parado, o povo tá tudo trancado em casa com medo de não sei o quê.',opts:[{t:'O senhor viu alguma coisa estranha hoje?',go:'tiao_viu'},{t:'Me vê uma pipoca salgada.',if:'!flag:pipocaT',go:'tiao_pip'},{t:'Até mais, Seu Tião.'}]},
+  tiao_viu:{who:'tiao',do:['clue:caminhoes','unlock:quartel'],text:'Estranho? Passou três caminhão do Exército aqui às duas da manhã, de farol apagado e lona fechada. Um tava com a roda toda suja de barro vermelho. Nunca vi isso nessa cidade.',opts:[{t:'Pra onde eles foram?',go:'tiao_pra'}]},
+  tiao_pra:{who:'tiao',text:'Dois subiram pro quartel. O outro virou pro lado do hospital. E dizem que no zoológico uns bicho amanheceram esquisito. Mas eu não sei de nada, tá? Eu só vendo pipoca.',opts:[{t:'Valeu, Seu Tião.'}]},
+  tiao_pip:{who:'tiao',do:['give:pipoca','flag:pipocaT'],text:'Tá na mão. Essa é por conta da casa, que hoje ninguém compra nada mesmo.',opts:[{t:'Obrigada!'}]},
+  orelhao:{who:'joel',do:['take:ficha','flag:ligou'],text:'Você coloca a ficha. Tuuu... tuuu... "Rádio Vale Verde, boa noite!" É o Joel.',opts:[{t:'Joel, tem um bicho estranho solto na cidade!',go:'joel2'}]},
+  joel2:{who:'joel',do:['unlock:hospital'],text:'"Bicho? Escuta: um conhecido meu que é maqueiro ligou agorinha. Disse que fecharam uma ala inteira do hospital e não deixam ninguém chegar perto. Vai pra lá. E leva a câmera, pelo amor de Deus."',opts:[{t:'Tô indo.'}]},
+  rosa:{who:'rosa',text:'Visita só de manhã, moça. E nada de foto aqui dentro.',opts:[{t:'O que tem na Ala 3?',go:'rosa_nada'},{t:'Eu sei das pegadas, do cheiro, dos caminhões...',if:'clues>=5',go:'rosa_sabe'},{t:'Eu sei que aconteceu alguma coisa.',if:'clues<5',go:'rosa_prova'},{t:'Já tô indo.'}]},
+  rosa_nada:{who:'rosa',text:'Nada. Reforma. Cupim. Muito cupim. (Ela não tira o olho da porta.)',opts:[{t:'Cupim, sei.',go:'rosa'}]},
+  rosa_prova:{who:'rosa',text:'Sabe? Então junta mais coisa do que fofoca de pipoqueiro e volta aqui. (Você precisa de pelo menos 5 pistas no caderno.)',opts:[{t:'Tá bom.'}]},
+  rosa_sabe:{who:'rosa',do:['clue:dois'],text:'Fala baixo! ... Tá. Eu tô há dois dias sem dormir. Trouxeram um paciente que não é gente. Pequeno, marrom, cheiro de amônia. E um soldado comentou que tinha outro. Esse fugiu.',opts:[{t:'Me deixa ver com meus próprios olhos.',go:'rosa_cracha'}]},
+  rosa_cracha:{who:'rosa',do:['give:cracha','flag:crachaR'],text:'Toma meu crachá. Vou tomar um café de dez minutos. Você não me viu e eu não te vi.',opts:[{t:'Obrigada, Rosa.'}]},
+  soldado:{who:'soldado',text:'Circulando, cidadã. Não tem nada pra ver aqui.',opts:[{t:'Saíram caminhões daqui às duas da manhã?',if:'clue:caminhoes',go:'sold_nega'},{t:'Aceita uma pipoca? Cê tá com cara de fome.',if:'has:pipoca',go:'sold_pip'},{t:'Tá bom, tá bom.'}]},
+  sold_nega:{who:'soldado',text:'Exercício de rotina. Rotina total. Muito rotineiro, inclusive. (Ele engole em seco.)',opts:[{t:'Sei.',go:'soldado'}]},
+  sold_pip:{who:'soldado',do:['take:pipoca','clue:mata','unlock:mata','flag:valdirOk'],text:'Tô de guarda desde ontem sem janta... (Ele come metade do saco de uma vez.) Olha, eu não falei nada. Mas a gente procurou a noite toda na mata do horto. Eram dois. Pegaram um só. O outro tá lá até agora, eu acho.',opts:[{t:'Fica tranquilo. Você não me falou nada.'}]},
+  sold_depois:{who:'soldado',text:'Valeu pela pipoca. Agora some daqui antes que o sargento veja.',opts:[{t:'Fui.'}]},
+  ser1:{who:'ser',do:['flag:encontro','checkpoint'],text:'Dois olhos vermelhos, enormes, te encaram de dentro do mato. É pequeno, do tamanho de uma criança. Pele marrom e brilhante, três calombos na cabeça. Ele treme e faz um som baixinho, quase um choro.',
+   opts:[{t:'Fotografar (uma pose só)',do:['end:foto']},{t:"Oferecer a garrafa d'água",if:'has:agua',go:'ser_agua'},{t:'Chegar mais perto, devagar',if:'!has:agua',go:'ser_fraco'},{t:'Apontar a lanterna bem na cara dele',go:'ser_luz'},{t:'Correr e chamar o soldado',do:['end:capturado']}]},
+  ser_fraco:{who:'ser',text:'Ele tenta recuar, mas cai sentado. A pele está seca, rachando nas juntas. Ele olha pra sua mão, depois pra boca, como quem pede alguma coisa. Ele precisa de... água?',opts:[{t:'Ele não tem força pra fugir. Voltar depois.'}]},
+  ser_luz:{who:'ser',text:'Ele solta um grito agudo que arrepia sua nuca inteira e esconde o rosto com as mãos compridas. Luz forte machuca ele. Você abaixa a lanterna.',opts:[{t:'Desculpa...',go:'ser1'}]},
+  ser_agua:{who:'ser',do:['take:agua','flag:bebeu'],text:'Ele pega a garrafa com as duas mãos e bebe tudo de uma vez. A pele volta a brilhar. Ele para de tremer, aponta pro céu e depois pra sua lanterna.',opts:[{t:'Piscar a lanterna devagar, apontando pro céu',do:['end:casa']},{t:'Aproveitar que ele está calmo e fotografar',do:['end:traicao']}]},
+  ser_bebeu:{who:'ser',text:'Ele espera, olhando pro céu e pra sua lanterna.',opts:[{t:'Piscar a lanterna devagar, apontando pro céu',do:['end:casa']},{t:'Aproveitar que ele está calmo e fotografar',do:['end:traicao']}]}
+ },
+ endings:{
+  casa:{title:'Carona pra casa',text:['Você pisca a lanterna: liga, desliga, liga. Lá em cima, uma estrela se mexe. Depois outra.','Um brilho sem barulho nenhum desce até a copa das árvores e a mata inteira fica vermelha por três segundos. Quando acaba, a garrafa está no chão, vazia. Ele foi embora.','Na rádio, no dia seguinte, você diz que não achou nada. O Joel acha que você perdeu a maior matéria da sua vida. Você acha que ganhou outra coisa.']},
+  foto:{title:'A foto borrada',text:['O flash estoura no escuro. Ele grita e some no mato.','Em dez minutos a mata está cheia de lanternas do Exército. Sua foto revelada mostra um borrão marrom e dois pontos vermelhos. Metade da cidade acredita, a outra metade ri.','Ninguém nunca mais acha o segundo. Você sempre vai se perguntar se ele chegou em casa.']},
+  traicao:{title:'Furo de reportagem',text:['Ele confiou em você. O flash estoura, ele se encolhe, e as lanternas do Exército chegam guiadas pela luz.','Sua foto sai nítida. Vira capa, vira notícia no mundo inteiro, vira documentário. Você fica famosa.','E toda noite de 20 de janeiro você sonha com dois olhos vermelhos te olhando. Sem raiva. Só decepcionados.']},
+  capturado:{title:'Caso encerrado',text:['Você corre até o quartel e chama o soldado. Em minutos a mata está cercada.','Ninguém te agradece. No dia seguinte sai a versão oficial: nada de estranho aconteceu na cidade.','Você sabe que aconteceu. E sabe de que lado ficou.']}
+ }
+}};
+const C=CONTENT.pt;
+const ORDER=['terreno','praca','quartel','hospital','mata'];
+const CLUES=Object.keys(C.clues),ENDS=Object.keys(C.endings);
+const W=960,H=600,KEY='etv_save_v1',KEYE='etv_endings_v1';
+const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=null,curOpts=[],hover=null,light=[480,330],lupa=0,toastT=0,toastList=[],resetArm=false;
+
+/* ===== ESTADO ===== */
+function fresh(){return{v:1,scene:'terreno',inv:['camera'],clues:[],flags:{},unlocked:['terreno','praca'],cp:null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1&&C.scenes[s.scene])return s}catch(e){}return null}
+function getEnds(){try{return JSON.parse(localStorage.getItem(KEYE))||[]}catch(e){return[]}}
+function addEnd(id){const e=getEnds();if(!e.includes(id))e.push(id);try{localStorage.setItem(KEYE,JSON.stringify(e))}catch(x){}return e}
+
+function test(c){
+ if(!c)return true;
+ return c.split('&').every(p=>{
+  const neg=p[0]==='!';if(neg)p=p.slice(1);let r=false;
+  const m=p.match(/^clues(>=|<)(\d+)$/);
+  if(m)r=m[1]==='>='?S.clues.length>=+m[2]:S.clues.length<+m[2];
+  else{const [k,v]=p.split(':');r=k==='has'?S.inv.includes(v):k==='flag'?!!S.flags[v]:k==='clue'?S.clues.includes(v):false}
+  return neg?!r:r});
+}
+function run(list){
+ for(const e of list||[]){
+  const [k,v]=e.split(':');
+  if(k==='give'){if(!S.inv.includes(v)){S.inv.push(v);toast(C.ui.got+': '+C.items[v][0])}}
+  else if(k==='take')S.inv=S.inv.filter(x=>x!==v);
+  else if(k==='clue'){if(!S.clues.includes(v)){S.clues.push(v);toast(C.ui.newClue);pulse()}}
+  else if(k==='flag')S.flags[v]=1;
+  else if(k==='unlock'){if(!S.unlocked.includes(v)){S.unlocked.push(v);toast(C.ui.newPlace+': '+C.places[v])}}
+  else if(k==='goto')go(v,true);
+  else if(k==='checkpoint'){S.cp=null;S.cp=JSON.stringify(S)}
+  else if(k==='end'){renderInv();save();ending(v);return}
+ }
+ renderInv();save();
+}
+
+/* ===== INTERFACE ===== */
+function toast(m){toastList.push(m);const t=$('toast');t.textContent=toastList.join(' · ');t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.remove('on');toastList=[]},2600)}
+function pulse(){const n=$('nClues');n.textContent=S.clues.length;n.classList.add('pulse');setTimeout(()=>n.classList.remove('pulse'),1500)}
+function say(text,who){$('who').textContent=who||'';$('txt').textContent=text;$('opts').innerHTML='';curOpts=[]}
+function openNode(id){
+ const n=C.nodes[id];if(!n)return;
+ $('who').textContent=C.who[n.who]||'';$('txt').textContent=n.text;
+ if(n.do)run(n.do);
+ curOpts=(n.opts||[{t:C.ui.ok}]).filter(o=>test(o.if));
+ $('opts').innerHTML=curOpts.map((o,i)=>`<button data-i="${i}">${esc(o.t)}</button>`).join('');
+ if(window.innerWidth<700)$('panel').scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});
+}
+function renderInv(){
+ $('inv').innerHTML=`<b>${esc(C.ui.inv)}:</b>`+S.inv.map(k=>`<button data-k="${esc(k)}">${esc(C.items[k][0])}</button>`).join('');
+ $('nClues').textContent=S.clues.length;
+}
+function go(id,fromAct){
+ S.scene=id;$('place').textContent=C.places[id];
+ const sc=C.scenes[id];
+ if(!S.flags['seen_'+id]){S.flags['seen_'+id]=1;say(sc.enter)}
+ else if(!fromAct)say(sc.enter);
+ hover=null;save();
+}
+function act(h){
+ const a=h.acts.find(x=>test(x.if));if(!a)return;
+ if(a.talk){openNode(a.talk);return}
+ if(a.say)say(a.say);
+ run(a.do);
+}
+function visHot(){return (C.scenes[S.scene].hot||[]).filter(h=>test(h.if))}
+function hit(x,y){const hs=visHot();for(let i=hs.length-1;i>=0;i--){const [a,b,w,h]=hs[i].r;if(x>=a&&x<=a+w&&y>=b&&y<=b+h)return hs[i]}return null}
+
+function modal(title,body,btns){
+ $('mT').textContent=title;$('mB').innerHTML=body;
+ $('mR').innerHTML=btns.map((b,i)=>`<button data-b="${i}" class="${b.pri?'pri':''}" ${b.dis?'disabled':''}>${esc(b.t)}</button>`).join('');
+ $('mR').onclick=e=>{const el=e.target.closest('button');if(el)btns[+el.dataset.b].f()};
+ $('modal').hidden=false;const f=$('mR').querySelector('button:not([disabled])');if(f)f.focus();
+}
+function closeModal(){$('modal').hidden=true}
+function showNotes(){
+ const got=CLUES.filter(k=>S.clues.includes(k));
+ modal(C.ui.notebook,`<p class="small">${got.length} ${C.ui.of} ${CLUES.length} ${C.ui.clues}</p>`+(got.length?`<ol>${got.map(k=>`<li>${esc(C.clues[k])}</li>`).join('')}</ol>`:`<p>${esc(C.ui.noClues)}</p>`),[{t:C.ui.close,pri:1,f:closeModal}]);
+}
+function showMap(){
+ const cur=S.scene==='ala3'?'hospital':S.scene;
+ const b=ORDER.filter(p=>S.unlocked.includes(p)).map(p=>({t:C.places[p]+(p===cur&&S.scene!=='ala3'?' ('+C.ui.here+')':''),dis:p===S.scene,f:()=>{closeModal();go(p)}}));
+ b.push({t:C.ui.close,f:closeModal});
+ modal(C.ui.mapTitle,'',b);
+ $('mR').className='row map';
+}
+function showMenu(){
+ resetArm=false;
+ const e=getEnds();
+ modal(C.ui.menu,`<p>${esc(C.ui.about)}</p><p class="small">${esc(C.ui.endings)}: ${e.length} ${C.ui.of} ${ENDS.length}</p><p class="credit">${esc(C.ui.credit)}</p>`,[
+  {t:C.ui.close,pri:1,f:closeModal},
+  {t:C.ui.reset,f:()=>{if(!resetArm){resetArm=true;const bt=$('mR').querySelectorAll('button')[1];bt.textContent=C.ui.resetSure;return}newGame();closeModal()}}]);
+}
+function ending(id){
+ const en=C.endings[id],e=addEnd(id);
+ const btns=[];
+ if(S.cp)btns.push({t:C.ui.retry,pri:1,f:()=>{const cp=S.cp;S=JSON.parse(cp);S.cp=cp;closeModal();go('mata');renderInv();say(C.ui.hint)}});
+ btns.push({t:C.ui.again,f:()=>{newGame();closeModal()}});
+ modal(C.ui.endTag+': '+en.title,en.text.map(p=>`<p>${esc(p)}</p>`).join('')+
+  `<p class="small">${C.ui.endings}: ${e.length} ${C.ui.of} ${ENDS.length} · ${S.clues.length} ${C.ui.of} ${CLUES.length} ${C.ui.clues}</p><p class="credit">${esc(C.ui.credit)}</p>`,btns);
+ say(en.title);
+}
+function newGame(){S=fresh();save();renderInv();go('terreno');say(C.scenes.terreno.enter+' '+C.ui.hint)}
+
+/* ===== DESENHO ===== */
+const TAU=Math.PI*2;
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function E(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);ctx.fill()}
+function P(p,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);ctx.closePath();ctx.fill()}
+function L(p,c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);ctx.stroke()}
+function sky(a,b){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+const ST=Array.from({length:80},(_,i)=>[(i*197+31)%W,(i*83+7)%300,1+(i%3)*.6,i]);
+function stars(t,k){for(const [x,y,s,i] of ST){ctx.globalAlpha=(k||1)*(.4+.35*Math.sin(t/900+i*1.7));R(x,y,s,s,'#dfe6ff')}ctx.globalAlpha=1}
+function glow(x,y,r,c,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=a==null?1:a;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.globalAlpha=1}
+function vign(){const g=ctx.createRadialGradient(480,300,280,480,300,640);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.6)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+function lamp(x,y,t){
+ R(x-3,y,6,470-y,'#15161f');R(x,y-4,22,5,'#15161f');E(x+20,y+4,9,5,'#ffd59a');
+ const a=RM?1:(Math.sin(t/1300)>.93?.5+.5*Math.abs(Math.sin(t/40)):1);
+ glow(x+20,y+12,220,'rgba(255,170,90,.32)',a);E(x+20,475,90,14,`rgba(255,180,100,${.12*a})`);
+}
+function eyes(x,y,s,a){ctx.save();ctx.globalAlpha=a;ctx.shadowColor='#ff2a2a';ctx.shadowBlur=20*s;ctx.fillStyle='#ff3b30';
+ ctx.beginPath();ctx.ellipse(x-12*s,y,9*s,5*s,.35,0,TAU);ctx.fill();ctx.beginPath();ctx.ellipse(x+12*s,y,9*s,5*s,-.35,0,TAU);ctx.fill();ctx.restore()}
+function creature(x,y,s){
+ E(x,y+45*s,36*s,44*s,'#5b3a24');
+ L([x-30*s,y+20*s,x-50*s,y+60*s,x-44*s,y+88*s],'#5b3a24',7*s);L([x+30*s,y+20*s,x+50*s,y+60*s,x+44*s,y+88*s],'#5b3a24',7*s);
+ E(x,y-20*s,34*s,30*s,'#6b452b');
+ E(x-18*s,y-44*s,9*s,12*s,'#6b452b');E(x,y-52*s,9*s,13*s,'#6b452b');E(x+18*s,y-44*s,9*s,12*s,'#6b452b');
+ E(x-10*s,y-34*s,14*s,6*s,'rgba(255,255,255,.14)');E(x,y-6*s,4*s,2*s,'#2b1a10');
+ eyes(x,y-20*s,s,1);
+}
+function person(x,y,o){
+ R(x-22,y+133,18,85,o.pants);R(x+4,y+133,18,85,o.pants);
+ R(x-27,y+38,54,98,o.shirt);R(x-37,y+42,12,70,o.shirt);R(x+25,y+42,12,70,o.shirt);
+ E(x-31,y+115,7,8,o.skin);E(x+31,y+115,7,8,o.skin);
+ R(x-6,y+30,12,10,o.skin);E(x,y+18,17,19,o.skin);
+ if(o.hat==='helmet')E(x,y+6,21,13,'#2f3a24');
+ else if(o.hat==='nurse'){R(x-14,y-6,28,10,'#ffffff');R(x-2,y-5,4,8,'#d33');R(x-4,y-3,8,4,'#d33')}
+ else if(o.hat){E(x,y+4,26,5,o.hat);R(x-15,y-8,30,12,o.hat)}
+ else E(x,y+4,18,9,'#2a1c14');
+}
+function foot(x,y){E(x,y,10,14,'#1f0e09');E(x-8,y-17,3,8,'#1f0e09');E(x,y-21,3,9,'#1f0e09');E(x+8,y-17,3,8,'#1f0e09')}
+function wavy(x0,x1,y,amp,c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();for(let x=x0;x<=x1;x+=10){const yy=y+Math.sin(x/40)*amp;x===x0?ctx.moveTo(x,yy):ctx.lineTo(x,yy)}ctx.stroke()}
+
+const DRAW={
+ terreno(t){
+  sky('#060818','#1b1533');stars(t);E(820,80,30,30,'#f3efd8');glow(820,80,130,'rgba(240,235,200,.22)');
+  for(let i=0;i<9;i++){const x=i*110,h=50+(i*37)%60;R(x,330-h,100,h+10,'#0c0e1d');if(i%3===1)R(x+30,330-h+15,14,12,'#e7b75a')}
+  R(640,240,300,230,'#2b2340');P([620,242,790,150,960,242],'#1a1428');
+  R(700,250,120,100,'#f6c76c');glow(760,300,180,'rgba(246,199,108,.3)');
+  E(770,290,13,15,'#3b2a1e');R(752,305,36,45,'#3b2a1e');
+  R(700,250,14,100,'#a8402e');R(806,250,14,100,'#a8402e');L([700,300,820,300],'#6b4a2b',3);L([760,250,760,350],'#6b4a2b',3);
+  R(860,330,60,140,'#1b1424');
+  R(30,270,280,200,'#5e302a');
+  ctx.strokeStyle='#3a1b17';ctx.lineWidth=2;
+  for(let r=0;r<10;r++){const y=270+r*20;ctx.beginPath();ctx.moveTo(30,y);ctx.lineTo(310,y);ctx.stroke();for(let x=30+(r%2)*20;x<310;x+=40){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+20);ctx.stroke()}}
+  E(170,370,70,50,'rgba(70,140,80,.35)');
+  const g=ctx.createLinearGradient(0,460,0,600);g.addColorStop(0,'#4a2416');g.addColorStop(1,'#2a130c');ctx.fillStyle=g;ctx.fillRect(0,460,W,140);
+  for(let i=0;i<26;i++){const x=i<13?i*22:600+i*14,y=470+(i*13)%20;P([x,y+20,x+6,y-14,x+12,y+20],'#13251a')}
+  foot(420,515);foot(475,535);foot(530,508);foot(585,530);
+  if(!S.flags.lanternaT){R(262,508,34,14,'#d9b23a');E(296,515,4,8,'#fff3b0');glow(300,515,45,'rgba(255,240,170,.55)')}
+  lamp(600,150,t);vign();
+ },
+ praca(t){
+  sky('#070a1c','#1a1a33');stars(t);
+  R(70,250,14,180,'#1a120c');E(75,240,90,75,'#0f2219');R(250,230,12,200,'#1a120c');E(255,220,80,65,'#11281c');R(515,240,12,190,'#1a120c');E(520,235,100,75,'#0f2219');
+  R(828,165,14,270,'#2d3747');L([800,430,828,250],'#2d3747',6);L([870,430,842,250],'#2d3747',6);
+  R(775,80,120,90,'#3a4a5e');E(835,80,60,14,'#4a5c72');E(835,170,60,14,'#2f3c4d');
+  const bl=RM?0:(t%4000)<350;E(835,62,4,4,bl?'#ff5040':'#5a1a16');if(bl)glow(835,62,40,'rgba(255,40,40,.9)');
+  R(0,420,W,180,'#24242f');for(let y=445;y<600;y+=28)wavy(0,W,y,6,'#31313f',3);
+  R(330,270,120,140,'#1d5a43');P([320,272,460,272,442,245,338,245],'#163f30');for(let y=285;y<400;y+=12)L([336,y,444,y],'#174a37',3);
+  R(430,440,160,12,'#6b4a2b');R(430,456,160,8,'#5a3d24');R(440,464,8,22,'#2b2b2b');R(572,464,8,22,'#2b2b2b');
+  if(!S.flags.garrafaT){R(555,420,11,22,'#2e7d4f');R(558,411,5,10,'#2e7d4f');E(560,430,3,6,'rgba(255,255,255,.25)')}
+  R(680,330,8,150,'#555');E(684,345,42,52,'#e07b1f');E(684,358,29,37,'#7a3d0a');R(676,348,16,28,'#222');
+  person(205,292,{skin:'#8a5a3a',shirt:'#e9e4d6',pants:'#3b3b4a',hat:'#d8d2c0'});
+  R(130,380,150,90,'#b8322a');for(let i=0;i<5;i++)if(i%2)R(130,380+i*18,150,18,'#f1eee6');
+  R(145,330,120,50,'rgba(200,230,255,.22)');for(let i=0;i<22;i++)E(152+(i*23)%108,352+(i*7)%22,5,4,'#f5e6a3');
+  E(160,490,18,18,'#1b1b1b');E(255,490,18,18,'#1b1b1b');glow(205,355,120,'rgba(255,220,140,.28)');
+  lamp(600,140,t);vign();
+ },
+ quartel(t){
+  sky('#060818','#171a2c');stars(t);
+  R(0,210,W,260,'#4a5240');R(0,200,W,14,'#5d6650');for(let x=40;x<W;x+=80)R(x,214,3,256,'#40473a');
+  R(130,230,160,80,'#efefe6');ctx.strokeStyle='#8b1d1d';ctx.lineWidth=3;ctx.strokeRect(136,236,148,68);
+  ctx.fillStyle='#8b1d1d';ctx.textAlign='center';ctx.font='bold 20px Archivo, sans-serif';ctx.fillText(C.signs.militar,210,266);ctx.font='12px Archivo, sans-serif';ctx.fillText(C.signs.foto,210,290);
+  R(540,190,140,280,'#3a4233');R(530,180,160,16,'#2a3024');R(560,212,100,58,'#ffd98a');glow(610,240,160,'rgba(255,217,138,.3)');
+  person(612,262,{skin:'#c58c62',shirt:'#3e4a2e',pants:'#3e4a2e',hat:'helmet'});
+  R(700,200,230,270,'#0d0f0c');R(730,340,150,80,'#1f241c');R(870,305,45,115,'#1f241c');P([730,340,880,340,870,318,740,318],'#2a3a2a');E(770,425,16,16,'#080808');E(880,425,16,16,'#080808');
+  for(let x=700;x<930;x+=18)R(x,200,6,270,'#1c2018');R(700,200,230,10,'#1c2018');R(700,330,230,8,'#1c2018');
+  for(let i=0;i<5;i++)E(806+i*10,334,6,4,'#8a8a8a');
+  R(0,470,W,130,'#25252c');wavy(230,540,492,5,'#6e2b1b',14);wavy(230,540,526,5,'#6e2b1b',14);
+  lamp(470,150,t);vign();
+ },
+ hospital(t){
+  R(0,0,W,470,'#9fb9a8');R(0,300,W,170,'#6c8f7d');ctx.strokeStyle='#5d7e6d';ctx.lineWidth=1;
+  for(let y=330;y<470;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}for(let x=0;x<W;x+=30){ctx.beginPath();ctx.moveTo(x,300);ctx.lineTo(x,470);ctx.stroke()}
+  R(0,295,W,8,'#4f6e5f');R(0,0,W,60,'#c9d6cc');
+  const f=RM?1:(Math.sin(t/55)>.5&&Math.sin(t/1700)>.4?.3:1);
+  R(380,40,200,12,`rgba(240,255,248,${f})`);glow(480,60,320,'rgba(220,255,240,.25)',f);
+  R(0,470,W,130,'#3b4844');for(let x=0;x<W;x+=60)L([x,470,x-40,600],'#34403c',2);
+  R(120,180,150,115,'#9a6a3e');R(132,192,40,52,'#f4f1e6');R(180,200,45,35,'#ffffff');R(232,190,28,60,'#f6e08a');L([136,205,166,205],'#c33',2);L([184,212,218,212],'#555',2);
+  R(305,425,60,85,'#7d8a88');R(300,418,70,10,'#5f6b69');E(335,416,12,6,'rgba(120,200,120,.95)');
+  R(405,335,60,125,'#e5ece9');R(400,330,70,14,'#b8c4c0');R(432,320,6,12,'#9aa');
+  R(520,380,200,90,'#cfd9d3');R(520,372,200,10,'#b9c6be');
+  if(!S.flags.crachaR)person(620,258,{skin:'#b07650',shirt:'#f4f4f0',pants:'#e8e8e2',hat:'nurse'});
+  else{R(640,350,14,22,'#fff');E(647,350,7,3,'#6b3e1e')}
+  R(760,175,150,295,'#2f5d5a');L([835,175,835,470],'#1d3a38',3);E(800,250,18,18,'#0e1b1a');E(870,250,18,18,'#0e1b1a');
+  R(780,140,110,30,'#b3261e');ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 18px Archivo, sans-serif';ctx.fillText(C.signs.ala,835,162);
+  glow(835,155,110,'rgba(255,40,40,.35)',RM?.7:.6+.4*Math.sin(t/400));
+  R(0,0,W,H,'rgba(5,10,30,.3)');
+ },
+ ala3(t){
+  R(0,0,W,470,'#1f2e2a');R(0,470,W,130,'#121a18');
+  R(90,120,160,150,'#0a0f1a');E(130,265,45,70,'#050807');E(205,255,50,80,'#060a08');
+  if(!RM&&(t%5000)<450)eyes(170,215,.35,1);
+  for(let x=100;x<250;x+=22)R(x,120,5,150,'#3a3f3d');ctx.strokeStyle='#3a3f3d';ctx.lineWidth=6;ctx.strokeRect(90,120,160,150);
+  R(300,400,330,12,'#8c9694');R(315,412,8,60,'#6f7876');R(605,412,8,60,'#6f7876');E(319,476,8,8,'#222');E(609,476,8,8,'#222');
+  R(300,370,330,32,'#d9dedb');P([330,370,420,352,520,368,600,356,630,372],'#c4cbc7');
+  R(360,402,10,45,'#5a3a22');R(540,402,10,36,'#5a3a22');P([360,447,365,455,370,447],'#5a3a22');
+  for(let i=0;i<3;i++)L([450+i*12,376,462+i*12,396],'#5a6b40',3);
+  E(470,505,40,10,'#7c8a88');E(470,503,30,6,'#3a5a6a');
+  R(700,285,80,105,'#7a5230');R(708,300,64,82,'#f1eee2');R(725,279,30,12,'#aaa');for(let y=312;y<375;y+=10)L([714,y,764,y],'#888',1);
+  R(830,190,110,290,'#2b4441');E(845,340,5,5,'#aaa');
+  const a=RM?.8:.5+.5*Math.sin(t/300);E(900,60,14,10,'#ff3b30');glow(900,60,420,'rgba(255,30,30,.35)',a);
+  R(0,0,W,H,'rgba(0,0,0,.2)');
+ },
+ mata(t){
+  sky('#03040b','#0b0d16');stars(t,.6);
+  R(0,450,W,150,'#15100b');E(480,560,300,60,'#211810');
+  for(const [x,w] of [[40,40],[330,30],[450,50],[820,45],[900,35]]){R(x,40,w,430,'#0e0b08');E(x+w/2,60,w*2.2,70,'#08120b')}
+  R(180,110,60,370,'#2a1d12');E(210,100,90,70,'#0b1a0f');for(let i=0;i<3;i++)L([196+i*12,280,204+i*12,330],'#c9a27a',3);
+  E(660,400,110,70,'#0f2a17');E(600,380,60,50,'#12301b');E(720,372,60,50,'#0f2a17');
+  if(S.flags.encontro){creature(660,360,1);E(600,440,60,30,'#0f2a17');E(720,440,60,30,'#12301b')}
+  if(S.inv.includes('lanterna')){
+   const [lx,ly]=light,g=ctx.createRadialGradient(lx,ly,30,lx,ly,240);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.96)');
+   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);glow(lx,ly,150,'rgba(255,230,160,.12)');
+  }else R(0,0,W,H,'rgba(0,0,0,.96)');
+  if(S.flags.encontro)eyes(660,340,1,1);
+  else if(RM||(t%3500)<600)eyes(660,372,.6,.9);
+ }
+};
+function overlay(t){
+ const now=performance.now(),hs=lupa>now?visHot():hover&&visHot().includes(hover)?[hover]:[];
+ for(const h of hs){
+  const [x,y,w,hh]=h.r;ctx.save();ctx.setLineDash([8,6]);ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=2;ctx.strokeRect(x,y,w,hh);ctx.restore();
+  ctx.font='600 17px Archivo, sans-serif';const tw=ctx.measureText(h.label).width+20;
+  let lx=Math.min(Math.max(x+w/2-tw/2,6),W-tw-6),ly=y-34<6?y+6:y-34;
+  R(lx,ly,tw,28,'rgba(5,6,15,.85)');ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(h.label,lx+10,ly+20);
+ }
+}
+function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;const d=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(r.width*d);cv.height=Math.round(r.width*H/W*d)}
+function frame(t){
+ const tt=RM?0:t;
+ ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);ctx.clearRect(0,0,W,H);
+ if(S){(DRAW[S.scene]||DRAW.terreno)(tt);overlay(tt)}
+ requestAnimationFrame(frame);
+}
+
+/* ===== EVENTOS ===== */
+function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+cv.addEventListener('pointermove',e=>{const p=pos(e);light=p;hover=hit(p[0],p[1]);cv.style.cursor=hover?'pointer':'default'});
+cv.addEventListener('pointerdown',e=>{light=pos(e)});
+cv.addEventListener('pointerleave',()=>{hover=null});
+cv.addEventListener('click',e=>{const p=pos(e);const h=hit(p[0],p[1]);if(h)act(h)});
+$('opts').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const o=curOpts[+b.dataset.i];if(!o)return;
+ if(o.do){const ended=o.do.some(x=>x.startsWith('end:'));run(o.do);if(ended)return}
+ if(o.go)openNode(o.go);else{$('opts').innerHTML='';curOpts=[]}
+});
+$('inv').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&C.items[b.dataset.k])say(C.items[b.dataset.k][1],C.items[b.dataset.k][0])});
+$('bNote').onclick=showNotes;$('bMap').onclick=showMap;$('bMenu').onclick=showMenu;
+$('bLook').onclick=()=>{lupa=performance.now()+2600};
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!$('mT').textContent.startsWith(C.ui.endTag))closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden&&!$('mT').textContent.startsWith(C.ui.endTag))closeModal()});
+
+/* ===== INÍCIO ===== */
+$('hT').textContent=C.ui.title;$('iT').textContent=C.ui.title;$('iTag').textContent=C.ui.tagline;$('iTxt').textContent=C.ui.intro;
+$('iCred').textContent=C.ui.credit;$('iFic').textContent=C.ui.fiction;$('bLook').textContent='Lupa';
+const saved=load();
+$('bCont').textContent=saved?C.ui.cont:C.ui.start;
+if(saved){$('bNew').textContent=C.ui.newGame}else $('bNew').hidden=true;
+$('bCont').onclick=()=>{$('intro').hidden=true;if(saved){S=saved;renderInv();go(S.scene)}else newGame()};
+$('bNew').onclick=()=>{$('intro').hidden=true;newGame()};
+S=saved||fresh();renderInv();$('place').textContent=C.places[S.scene];
+const ro=new ResizeObserver(fit);ro.observe(cv);fit();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
