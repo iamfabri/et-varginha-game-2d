@@ -138,3 +138,9 @@ Materiais de terceiros eventualmente incorporados ao projeto permanecem sujeitos
 ---
 
 **Criado por Fabri.**
+
+## Bugs e sugestões / Bugs and suggestions
+
+Achou um erro ou tem uma ideia? [Abra uma issue](https://github.com/iamfabri/et-varginha-game-2d/issues/new) contando o que esperava e o que aconteceu.
+
+Found a bug or have an idea? [Open an issue](https://github.com/iamfabri/et-varginha-game-2d/issues/new) and say what you expected and what happened.
